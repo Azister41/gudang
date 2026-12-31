@@ -390,7 +390,7 @@ const stat=i=>i.stok<=0?['Habis','out']:i.stok<=i.min?['Menipis','low']:['Tersed
 const pill=i=>`<span class="st ${stat(i)[1]}">${stat(i)[0]}</span>`;
 const th=i=>`<div class="th" style="background:hsl(${[...String(i.kode||'?')].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360} 50% 58%)">${esc((i.nama||'?')[0])}</div>`;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
-function nav(){$('#nav').innerHTML=VIEWS.map(([k,l])=>`<button class="${k===view?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${IC[k]}</svg>${l}</button>`).join('')+`<hr><button class="${view==='panduan'?'on':''}" onclick="go('panduan')"><svg viewBox="0 0 24 24">${IC.panduan}</svg>Panduan Cara Pakai</button><button onclick="doLogout()"><svg viewBox="0 0 24 24">${IC.out}</svg>Keluar</button>`}
+function nav(){$('#nav').innerHTML=VIEWS.map(([k,l])=>`<button class="${k===view?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${IC[k]}</svg>${l}</button>`).join('')+`<hr><button class="${view==='panduan'?'on':''}" onclick="go('panduan')"><svg viewBox="0 0 24 24">${IC.panduan}</svg>Panduan Cara Pakai</button><button onclick="bantuanAdmin()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.7"/><path d="M12 17h.01"/></svg>Bantuan Admin</button><button onclick="doLogout()"><svg viewBox="0 0 24 24">${IC.out}</svg>Keluar</button>`}
 function go(v){view=v;nav();const p=document.getElementById('notifPanel');if(p)p.classList.remove('on');({dash,cari,daftar,masuk:masukV,pinjam:pinjamV,riwayat:riwayatV,panduan:panduanV})[v]();try{if(typeof updateNotifBadge==='function')updateNotifBadge();}catch(e){}}
 const opts=()=>items.map(i=>`<option value="${esc(i.kode)}">${esc(i.kode)} - ${esc(i.nama)} (stok ${i.stok} ${esc(i.sat)})</option>`).join('');
 function info(){const v=$('#m1')?.value||'';const i=find(v.trim().toUpperCase());const el=$('#minfo');if(!el)return;el.textContent=i?`Kode lama: ${i.kode} (Buyer ${i.buyer||'-'}) - Stok sekarang ${i.stok} ${i.sat} - ${i.lok} - ${i.kat} - Jumlah baru akan ditambah ke stok ini`:(v.trim()?`Kode baru: akan dibuat sebagai sampel baru di ${$('#m5')?.value||'Januari General 1'}`:'')}
@@ -752,6 +752,19 @@ async function hashPIN(pin){const buf=await crypto.subtle.digest('SHA-256',new T
 const mailOf=u=>u.includes('@')?u:(u.toLowerCase().replace(/[^a-z0-9._-]/g,'')||'admin')+'@gudang.app';
 async function cloudLogin(u,pin){if(!window.fbAuth)return 'skip';try{await window.fbAuth.signInWithEmailAndPassword(mailOf(u),pin);return 'ok'}catch(e){
  if(e.code==='auth/network-request-failed')return 'offline';if(e.code==='auth/operation-not-allowed'||e.code==='auth/configuration-not-found')return 'skip';return 'bad'}}
+async function bantuanAdmin(){
+  try{
+    if(!window.fbDb || !window.fbAuth || !window.fbAuth.currentUser){toast('Login dulu ya, kontak bantuan hanya untuk yang sudah masuk.');return}
+    const doc=await window.fbDb.collection('pengaturan').doc('kontak').get();
+    if(!doc.exists){toast('Kontak bantuan belum diatur admin.');return}
+    const d=doc.data()||{};
+    const wa=String(d.wa||'').replace(/[^0-9]/g,'');
+    const nama=d.nama||'Admin Gudang';
+    if(wa){window.open('https://wa.me/'+wa+'?text='+encodeURIComponent('Halo '+nama+', saya butuh bantuan soal aplikasi Gudang.'),'_blank');return}
+    if(d.email){window.location.href='mailto:'+d.email+'?subject='+encodeURIComponent('Bantuan aplikasi Gudang');return}
+    toast('Kontak bantuan belum diatur admin.');
+  }catch(e){toast('Kontak bantuan belum bisa dibuka. Coba lagi nanti.')}
+}
 async function doLogin(){
  const pin=$('#pw').value.trim();if(!pin){$('#err').textContent='Isi PIN dulu.';return}
  const stored=(()=>{try{return localStorage.getItem('gk_pin_hash')}catch(e){return null}})();
